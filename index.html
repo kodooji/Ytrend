@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>YTrend｜マルチSNS流行ダッシュボード</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f0f0f;
+      color: #fff;
+    }
+    header {
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1px solid #222;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .updated { color: #aaa; font-size: 12px; margin-top: 4px; }
+
+    .section {
+      padding: 12px;
+    }
+    .section h2 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    /* status */
+    .status {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+    }
+    .status-item {
+      background: #1c1c1c;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+    }
+    .ok { color: #4ade80; }
+    .ng { color: #f87171; }
+    .wait { color: #facc15; }
+
+    /* cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #1c1c1c;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .card:hover { transform: scale(1.02); }
+    img { width: 100%; display: block; }
+    .info { padding: 10px; }
+    .title { font-size: 14px; font-weight: bold; line-height: 1.4; margin-bottom: 6px; }
+    .meta { font-size: 12px; color: #aaa; }
+
+    /* links */
+    .links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .link-card {
+      background: #1c1c1c;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .link-card:hover { background: #242424; }
+
+    footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📊 マルチSNS 流行ダッシュボード</h1>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <!-- STATUS -->
+  <section class="section">
+    <h2>🛠 状態</h2>
+    <div class="status">
+      <div class="status-item">YouTube API：<span id="ytStatus" class="wait">確認中</span></div>
+      <div class="status-item">Reddit：<span id="rdStatus" class="wait">確認中</span></div>
+      <div class="status-item">サイト：<span class="ok">稼働中</span></div>
+    </div>
+  </section>
+
+  <!-- YOUTUBE -->
+  <section class="section">
+    <h2>🔥 YouTube 急上昇（日本）</h2>
+    <div class="grid" id="youtube">
+      <p>読み込み中…</p>
+    </div>
+  </section>
+
+  <!-- REDDIT -->
+  <section class="section">
+    <h2>👽 Reddit 人気投稿</h2>
+    <div class="grid" id="reddit">
+      <p>読み込み中…</p>
+    </div>
+  </section>
+
+  <!-- LINKS -->
+  <section class="section">
+    <h2>🔗 他SNSの流行を見る</h2>
+    <div class="links">
+      <div class="link-card" onclick="openLink('https://www.tiktok.com/trending')">TikTok トレンド</div>
+      <div class="link-card" onclick="openLink('https://www.instagram.com/explore/')">Instagram 話題</div>
+      <div class="link-card" onclick="openLink('https://www.facebook.com/watch/')">Facebook 人気動画</div>
+    </div>
+  </section>
+
+  <footer>
+    データ元：YouTube / Reddit
+  </footer>
+
+  <script>
+    const API_KEY = "ここにYouTubeのAPIキー";
+
+    const ytEl = document.getElementById("youtube");
+    const rdEl = document.getElementById("reddit");
+    const ytStatus = document.getElementById("ytStatus");
+    const rdStatus = document.getElementById("rdStatus");
+
+    document.getElementById("updated").textContent =
+      "最終更新：" + new Date().toLocaleString();
+
+    function openLink(url) {
+      window.open(url, "_blank");
+    }
+
+    // YouTube
+    async function loadYouTube() {
+      try {
+        const res = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=JP&maxResults=6&key=${API_KEY}`
+        );
+        const data = await res.json();
+        ytEl.innerHTML = "";
+        ytStatus.textContent = "OK";
+        ytStatus.className = "ok";
+
+        data.items.forEach(v => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.onclick = () =>
+            window.open(`https://www.youtube.com/watch?v=${v.id}`, "_blank");
+
+          card.innerHTML = `
+            <img src="${v.snippet.thumbnails.medium.url}">
+            <div class="info">
+              <div class="title">${v.snippet.title}</div>
+              <div class="meta">
+                ${v.snippet.channelTitle}<br>
+                ▶ ${Number(v.statistics.viewCount).toLocaleString()} 回
+              </div>
+            </div>
+          `;
+          ytEl.appendChild(card);
+        });
+      } catch {
+        ytEl.innerHTML = "取得失敗";
+        ytStatus.textContent = "NG";
+        ytStatus.className = "ng";
+      }
+    }
+
+    // Reddit
+    async function loadReddit() {
+      try {
+        const res = await fetch("https://www.reddit.com/r/popular.json?limit=6");
+        const data = await res.json();
+        rdEl.innerHTML = "";
+        rdStatus.textContent = "OK";
+        rdStatus.className = "ok";
+
+        data.data.children.forEach(p => {
+          const post = p.data;
+          const card = document.createElement("div");
+          card.className = "card";
+          card.onclick = () =>
+            window.open(`https://www.reddit.com${post.permalink}`, "_blank");
+
+          const thumb = post.thumbnail.startsWith("http")
+            ? post.thumbnail
+            : "https://www.redditstatic.com/desktop2x/img/favicon/apple-icon-180x180.png";
+
+          card.innerHTML = `
+            <img src="${thumb}">
+            <div class="info">
+              <div class="title">${post.title}</div>
+              <div class="meta">
+                👍 ${post.ups.toLocaleString()} / 💬 ${post.num_comments}
+              </div>
+            </div>
+          `;
+          rdEl.appendChild(card);
+        });
+      } catch {
+        rdEl.innerHTML = "取得失敗";
+        rdStatus.textContent = "NG";
+        rdStatus.className = "ng";
+      }
+    }
+
+    loadYouTube();
+    loadReddit();
+  </script>
+</body>
+</html>
